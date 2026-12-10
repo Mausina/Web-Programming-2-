@@ -231,3 +231,38 @@ Content-Type: application/json
 
 ### DELETE a user (200)
 DELETE {{baseUrl}}/users/{{register.response.body.$._id}}
+
+
+
+########## AUTH ##########
+
+### register a new user (201)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "username": "test",
+  "email": "test@example.com",
+  "password": "secret123"
+}
+
+### register with an email that already exists (409)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "username": "test2",
+  "email": "test2@example.com",
+  "password": "secret123"
+}
+
+
+### logout (200)
+POST {{baseUrl}}/auth/logout
+
+### new access token from the refresh cookie (200)
+POST {{baseUrl}}/auth/refresh
+
+### protected route with no token (401)
+GET {{baseUrl}}/auth/me
+
