@@ -2,150 +2,28 @@ openapi: 3.0.3
 info:
   title: SniperLab API
   version: 1.0.0
-  description: REST API for SniperLab, a paper trading sniper for new Solana meme coins. A snipe belongs to a strategy.
+  description: >
+    REST API for SniperLab, a paper trading sniper for new Solana meme coins.
+    A snipe belongs to a strategy, and a strategy belongs to the user who created it.
+    Log in with POST /api/v1/auth/login, then press Authorize and paste the access token
+    to call the protected endpoints from this page.
 servers:
   - url: http://localhost:3000
 
+tags:
+  - name: Auth
+    description: Register, log in, refresh the access token and log out
+  - name: Strategies
+    description: Sniping strategies, owned by the user who created them
+  - name: Snipes
+    description: Paper trades made with a strategy
+  - name: Users
+    description: User accounts
+
 paths:
-  /api/v1/strategies:
-    get:
-      summary: Get all strategies
-      responses:
-        "200":
-          description: List of strategies
-          content:
-            application/json:
-              schema:
-                type: array
-                items: { $ref: "#/components/schemas/Strategy" }
-        "500": { $ref: "#/components/responses/ServerError" }
+  /api/v1/auth/register:
     post:
-      summary: Create a strategy
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/StrategyInput" }
-      responses:
-        "201":
-          description: Strategy created
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Strategy" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "500": { $ref: "#/components/responses/ServerError" }
-
-  /api/v1/strategies/{id}:
-    parameters:
-      - $ref: "#/components/parameters/Id"
-    get:
-      summary: Get one strategy
-      responses:
-        "200":
-          description: The strategy
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Strategy" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "404": { $ref: "#/components/responses/NotFound" }
-    put:
-      summary: Update a strategy
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/StrategyInput" }
-      responses:
-        "200":
-          description: Updated strategy
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Strategy" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "404": { $ref: "#/components/responses/NotFound" }
-    delete:
-      summary: Delete a strategy and its snipes
-      responses:
-        "200": { $ref: "#/components/responses/Message" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "404": { $ref: "#/components/responses/NotFound" }
-
-  /api/v1/snipes:
-    get:
-      summary: Get all snipes (with the strategy name)
-      responses:
-        "200":
-          description: List of snipes
-          content:
-            application/json:
-              schema:
-                type: array
-                items: { $ref: "#/components/schemas/Snipe" }
-        "500": { $ref: "#/components/responses/ServerError" }
-    post:
-      summary: Create a snipe (the strategy must exist)
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/SnipeInput" }
-      responses:
-        "201":
-          description: Snipe created
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Snipe" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "500": { $ref: "#/components/responses/ServerError" }
-
-  /api/v1/snipes/{id}:
-    parameters:
-      - $ref: "#/components/parameters/Id"
-    get:
-      summary: Get one snipe
-      responses:
-        "200":
-          description: The snipe
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Snipe" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "404": { $ref: "#/components/responses/NotFound" }
-    put:
-      summary: Update a snipe (for example close it)
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/SnipeInput" }
-      responses:
-        "200":
-          description: Updated snipe
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Snipe" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "404": { $ref: "#/components/responses/NotFound" }
-    delete:
-      summary: Delete a snipe
-      responses:
-        "200": { $ref: "#/components/responses/Message" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "404": { $ref: "#/components/responses/NotFound" }
-
-  /api/v1/users:
-    get:
-      summary: Get all users (the password hash is never returned)
-      responses:
-        "200":
-          description: List of users
-          content:
-            application/json:
-              schema:
-                type: array
-                items: { $ref: "#/components/schemas/User" }
-        "500": { $ref: "#/components/responses/ServerError" }
-    post:
+      tags: [Auth]
       summary: Register a new user
       requestBody:
         required: true
@@ -162,9 +40,13 @@ paths:
         "409": { $ref: "#/components/responses/Conflict" }
         "500": { $ref: "#/components/responses/ServerError" }
 
-  /api/v1/users/login:
+  /api/v1/auth/login:
     post:
+      tags: [Auth]
       summary: Log in with email and password
+      description: >
+        Returns a short lived access token in the body and sets a long lived refresh token
+        in an httpOnly cookie. The access token is sent back as an Authorization header.
       requestBody:
         required: true
         content:
@@ -173,21 +55,247 @@ paths:
       responses:
         "200":
           description: Login successful
+          headers:
+            Set-Cookie:
+              description: The refresh token, httpOnly and valid for 7 days
+              schema:
+                type: string
+                example: refreshToken=eyJhbGciOi...; HttpOnly; Path=/; SameSite=Lax
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LoginResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "500": { $ref: "#/components/responses/ServerError" }
+
+  /api/v1/auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Get a new access token from the refresh cookie
+      description: The refresh cookie is read from the request, and a new pair of tokens is issued.
+      responses:
+        "200":
+          description: New tokens issued
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LoginResponse" }
+        "401":
+          description: The refresh cookie is missing, expired or not valid
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "500": { $ref: "#/components/responses/ServerError" }
+
+  /api/v1/auth/logout:
+    post:
+      tags: [Auth]
+      summary: Log out
+      description: Clears the refresh cookie. It works with an expired access token as well.
+      responses:
+        "200": { $ref: "#/components/responses/Message" }
+
+  /api/v1/auth/me:
+    get:
+      tags: [Auth]
+      summary: Get the user of the current access token
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: The logged in user
           content:
             application/json:
               schema:
                 type: object
                 properties:
-                  message: { type: string }
-                  user: { $ref: "#/components/schemas/User" }
+                  user: { $ref: "#/components/schemas/TokenUser" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /api/v1/strategies:
+    get:
+      tags: [Strategies]
+      summary: Get all strategies
+      description: Open to everybody, no token needed.
+      responses:
+        "200":
+          description: List of strategies
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Strategy" }
+        "500": { $ref: "#/components/responses/ServerError" }
+    post:
+      tags: [Strategies]
+      summary: Create a strategy
+      description: The owner is taken from the access token, not from the request body.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StrategyInput" }
+      responses:
+        "201":
+          description: Strategy created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Strategy" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "500": { $ref: "#/components/responses/ServerError" }
+
+  /api/v1/strategies/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [Strategies]
+      summary: Get one strategy
+      responses:
+        "200":
+          description: The strategy
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Strategy" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [Strategies]
+      summary: Update a strategy
+      description: Only the owner of the strategy may update it.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StrategyInput" }
+      responses:
+        "200":
+          description: Updated strategy
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Strategy" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [Strategies]
+      summary: Delete a strategy and its snipes
+      description: Only the owner of the strategy may delete it.
+      security:
+        - BearerAuth: []
+      responses:
+        "200": { $ref: "#/components/responses/Message" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/snipes:
+    get:
+      tags: [Snipes]
+      summary: Get all snipes (with the strategy name)
+      responses:
+        "200":
+          description: List of snipes
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Snipe" }
+        "500": { $ref: "#/components/responses/ServerError" }
+    post:
+      tags: [Snipes]
+      summary: Create a snipe (the strategy must exist)
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SnipeInput" }
+      responses:
+        "201":
+          description: Snipe created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Snipe" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "500": { $ref: "#/components/responses/ServerError" }
+
+  /api/v1/snipes/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [Snipes]
+      summary: Get one snipe
+      responses:
+        "200":
+          description: The snipe
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Snipe" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [Snipes]
+      summary: Update a snipe (for example close it)
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SnipeInput" }
+      responses:
+        "200":
+          description: Updated snipe
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Snipe" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [Snipes]
+      summary: Delete a snipe
+      security:
+        - BearerAuth: []
+      responses:
+        "200": { $ref: "#/components/responses/Message" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/users:
+    get:
+      tags: [Users]
+      summary: Get all users (the password hash is never returned)
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: List of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/User" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "500": { $ref: "#/components/responses/ServerError" }
 
   /api/v1/users/{id}:
     parameters:
       - $ref: "#/components/parameters/Id"
     get:
+      tags: [Users]
       summary: Get one user
+      security:
+        - BearerAuth: []
       responses:
         "200":
           description: The user
@@ -195,15 +303,29 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/User" }
         "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
     delete:
+      tags: [Users]
       summary: Delete a user
+      description: A user may only delete their own account.
+      security:
+        - BearerAuth: []
       responses:
         "200": { $ref: "#/components/responses/Message" }
         "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
 
 components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: The access token returned by POST /api/v1/auth/login
+
   parameters:
     Id:
       name: id
@@ -232,6 +354,10 @@ components:
         - type: object
           properties:
             _id: { type: string }
+            owner:
+              type: string
+              description: Id of the user who created the strategy, taken from the access token
+              example: 64b7f0c2a1b2c3d4e5f60789
             createdAt: { type: string, format: date-time }
             updatedAt: { type: string, format: date-time }
 
@@ -267,6 +393,20 @@ components:
       properties:
         email: { type: string, format: email, example: joe@example.com }
         password: { type: string, example: secret123 }
+    LoginResponse:
+      type: object
+      properties:
+        accessToken:
+          type: string
+          description: Send the token in the Authorization header as a Bearer token. It expires after 15 minutes.
+          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+        user: { $ref: "#/components/schemas/TokenUser" }
+    TokenUser:
+      type: object
+      properties:
+        id: { type: string, example: 64b7f0c2a1b2c3d4e5f60789 }
+        username: { type: string, example: sniper_joe }
+        email: { type: string, example: joe@example.com }
     User:
       type: object
       description: The password hash is never included in a response.
@@ -292,13 +432,18 @@ components:
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
-    NotFound:
-      description: Not found
+    Unauthorized:
+      description: No token, an invalid token or wrong credentials
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
-    ServerError:
-      description: Server error
+    Forbidden:
+      description: The user is logged in but the record belongs to somebody else
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    NotFound:
+      description: Not found
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
@@ -307,13 +452,13 @@ components:
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
-    Unauthorized:
-      description: Invalid credentials
+    ServerError:
+      description: Server error
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
     Message:
-      description: Deleted
+      description: Done
       content:
         application/json:
           schema:

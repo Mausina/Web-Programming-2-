@@ -7,6 +7,12 @@ import strategyRoutes from "./routes/strategies";
 import snipeRoutes from "./routes/snipes";
 import userRoutes from "./routes/users";
 import authRoutes from "./routes/auth";
+import fs from "fs";
+import path from "path";
+import swaggerUi from "swagger-ui-express";
+import YAML from "yaml";
+
+
 
 const app = express();
 
@@ -16,6 +22,9 @@ app.use(cors({origin: env.clientOrigin, credentials: true}));
 app.use(express.json());
 app.use(cookieParser());
 app.use(requestLogger);
+
+const openapiDocument = YAML.parse(fs.readFileSync(path.join(process.cwd(), "openapi.yaml"), "utf8"));
+app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(openapiDocument));
 
 app.get("/", (_req, res) => {
   res.send("SniperLab API is running");
