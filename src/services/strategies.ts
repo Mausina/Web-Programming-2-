@@ -12,8 +12,8 @@ export class StrategyService {
     return await Strategy.findById(id).lean();
   }
 
-  async create(data: IStrategy): Promise<HydratedDocument<IStrategy>> {
-    const strategy = new Strategy(data);
+  async create(data: Partial<IStrategy>, ownerId: string): Promise<HydratedDocument<IStrategy>> {
+    const strategy = new Strategy({ ...data, owner: ownerId });
     return await strategy.save();
   }
 

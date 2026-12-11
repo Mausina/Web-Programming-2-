@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import mongoose from "mongoose";
 import { StrategyService } from "../services/strategies";
+import {AuthRequest} from "../middleware/auth.middleware";
 
 const strategyService = new StrategyService();
 
@@ -35,10 +36,14 @@ export class StrategyController {
     }
   };
 
-  create = async (req: Request, res: Response): Promise<void> => {
+  create = async (req: AuthRequest, res: Response): Promise<void> => {
+    if (!req.user) {
+        res.status(401).json({ message: "Unauthorized" });
+        return;
+      }
     try {
       // the body has already been validated by the validate middleware
-      const strategy = await strategyService.create(req.body);
+       const strategy = await strategyService.create(req.body, req.user.id);
       res.status(201).json(strategy);
     } catch (error) {
       console.log(error);
@@ -46,12 +51,25 @@ export class StrategyController {
     }
   };
 
-  update = async (req: Request, res: Response): Promise<void> => {
+  update = async (req: AuthRequest, res: Response): Promise<void> => {
     const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
     if (!mongoose.Types.ObjectId.isValid(id)) {
       res.status(400).json({ message: "Invalid id" });
       return;
     }
+    if (!req.user) {
+        res.status(401).json({ message: "Unauthorized" });
+        return;
+      }
+      const existing = await strategyService.getById(id);
+      if (!existing) {
+        res.status(404).json({ message: "Strategy not found" });
+        return;
+      }
+      if (String(existing.owner) !== req.user.id) {
+        res.status(403).json({ message: "You can only change your own strategies" });
+        return;
+      }
     try {
       const strategy = await strategyService.update(id, req.body);
       if (!strategy) {
@@ -65,12 +83,25 @@ export class StrategyController {
     }
   };
 
-  delete = async (req: Request, res: Response): Promise<void> => {
+  delete = async (req: AuthRequest, res: Response): Promise<void> => {
     const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
     if (!mongoose.Types.ObjectId.isValid(id)) {
       res.status(400).json({ message: "Invalid id" });
       return;
     }
+    if (!req.user) {
+        res.status(401).json({ message: "Unauthorized" });
+        return;
+      }
+      const existing = await strategyService.getById(id);
+      if (!existing) {
+        res.status(404).json({ message: "Strategy not found" });
+        return;
+      }
+      if (String(existing.owner) !== req.user.id) {
+        res.status(403).json({ message: "You can only delete your own strategies" });
+        return;
+      }
     try {
       const strategy = await strategyService.delete(id);
       if (!strategy) {

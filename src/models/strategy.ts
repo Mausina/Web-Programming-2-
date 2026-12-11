@@ -1,7 +1,8 @@
-import { Schema, model } from "mongoose";
+import mongoose, { Schema, model } from "mongoose";
 import { z } from "zod";
 
 export interface IStrategy {
+  owner: mongoose.Types.ObjectId;
   name: string;
   isActive: boolean;
   buyAmountSol: number;
@@ -13,6 +14,7 @@ export interface IStrategy {
 
 const strategySchema = new Schema<IStrategy>(
   {
+    owner: { type: Schema.Types.ObjectId, ref: "User", required: true },
     name: { type: String, required: true },
     isActive: { type: Boolean, default: true },
     buyAmountSol: { type: Number, required: true },
