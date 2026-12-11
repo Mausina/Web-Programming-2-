@@ -1,10 +1,93 @@
 @baseUrl = http://localhost:3000/api/v1
 @missingId = 64b7f0c2a1b2c3d4e5f60789
 
+# Run the requests from top to bottom: the later ones reuse the token from the
+# login request and the id of the strategy created below.
+
+########## AUTH ##########
+
+### 1. register a new user (201)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "username": "sniper_joe",
+  "email": "joe@example.com",
+  "password": "secret123"
+}
+
+### 2. register with an email that is already taken (409)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "username": "another_name",
+  "email": "joe@example.com",
+  "password": "secret123"
+}
+
+### 3. register with data that fails validation (400)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "username": "ab",
+  "email": "not-an-email",
+  "password": "123"
+}
+
+### 4. register a second user, used for the 403 requests (201)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "username": "mallory",
+  "email": "mallory@example.com",
+  "password": "secret123"
+}
+
+### 5. login (200) - the access token of this response is reused below
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "joe@example.com",
+  "password": "secret123"
+}
+
+### 6. login of the second user (200)
+# @name otherLogin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "mallory@example.com",
+  "password": "secret123"
+}
+
+### 7. login with the wrong password (401)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "joe@example.com",
+  "password": "wrongpassword"
+}
+
+### 8. the protected route without a token (401)
+GET {{baseUrl}}/auth/me
+
+### 9. the protected route with the access token (200)
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### 10. a new access token from the refresh cookie (200)
+POST {{baseUrl}}/auth/refresh
+
 ########## STRATEGIES ##########
 
-### 1. POST with correct data (201)
-# @name createStrategy
+### 11. POST without a token (401)
 POST {{baseUrl}}/strategies
 Content-Type: application/json
 
@@ -16,9 +99,24 @@ Content-Type: application/json
   "maxHoldMinutes": 15
 }
 
-### 2. POST which fails validation (400)
+### 12. POST with a token and correct data (201)
+# @name createStrategy
 POST {{baseUrl}}/strategies
 Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+{
+  "name": "Fast Flip",
+  "buyAmountSol": 0.5,
+  "takeProfitPct": 100,
+  "stopLossPct": 30,
+  "maxHoldMinutes": 15
+}
+
+### 13. POST which fails validation (400)
+POST {{baseUrl}}/strategies
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.accessToken}}
 
 {
   "name": "ab",
@@ -28,21 +126,22 @@ Content-Type: application/json
   "maxHoldMinutes": 15
 }
 
-### 3. GET all strategies (200)
+### 14. GET all strategies (200) - open to everybody
 GET {{baseUrl}}/strategies
 
-### 4. GET one strategy which succeeds (200)
+### 15. GET one strategy (200)
 GET {{baseUrl}}/strategies/{{createStrategy.response.body.$._id}}
 
-### 5. GET one strategy which fails (404)
+### 16. GET one strategy which is not found (404)
 GET {{baseUrl}}/strategies/{{missingId}}
 
-### 5b. GET one strategy with an invalid id (400)
+### 17. GET one strategy with an invalid id (400)
 GET {{baseUrl}}/strategies/abc
 
-### 8. PUT which succeeds (200)
+### 18. PUT which succeeds (200)
 PUT {{baseUrl}}/strategies/{{createStrategy.response.body.$._id}}
 Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.accessToken}}
 
 {
   "name": "Fast Flip v2",
@@ -53,9 +152,23 @@ Content-Type: application/json
   "isPublic": true
 }
 
-### 9. PUT which fails because the strategy is not found (404)
+### 19. PUT on the strategy of another user (403)
+PUT {{baseUrl}}/strategies/{{createStrategy.response.body.$._id}}
+Content-Type: application/json
+Authorization: Bearer {{otherLogin.response.body.$.accessToken}}
+
+{
+  "name": "Stolen Name",
+  "buyAmountSol": 0.3,
+  "takeProfitPct": 80,
+  "stopLossPct": 25,
+  "maxHoldMinutes": 20
+}
+
+### 20. PUT which is not found (404)
 PUT {{baseUrl}}/strategies/{{missingId}}
 Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.accessToken}}
 
 {
   "name": "Ghost",
@@ -65,9 +178,10 @@ Content-Type: application/json
   "maxHoldMinutes": 20
 }
 
-### 10. PUT which fails because the data is not valid (400)
+### 21. PUT with data that is not valid (400)
 PUT {{baseUrl}}/strategies/{{createStrategy.response.body.$._id}}
 Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.accessToken}}
 
 {
   "name": "Fast Flip v3",
@@ -79,8 +193,7 @@ Content-Type: application/json
 
 ########## SNIPES ##########
 
-### POST a snipe (201) - uses the strategy created in request 1
-# @name createSnipe
+### 22. POST a snipe without a token (401)
 POST {{baseUrl}}/snipes
 Content-Type: application/json
 
@@ -91,9 +204,23 @@ Content-Type: application/json
   "amountSol": 0.5
 }
 
-### POST a snipe which fails validation (400)
+### 23. POST a snipe for the strategy created above (201)
+# @name createSnipe
 POST {{baseUrl}}/snipes
 Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+{
+  "strategy": "{{createStrategy.response.body.$._id}}",
+  "tokenName": "Pepe Rocket",
+  "tokenMint": "MASi45ub7Qe4ZE36UT5G6cU4ud8Fhhe4deS4F3cw9KTA",
+  "amountSol": 0.5
+}
+
+### 24. POST a snipe which fails validation (400)
+POST {{baseUrl}}/snipes
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.accessToken}}
 
 {
   "strategy": "123",
@@ -102,9 +229,10 @@ Content-Type: application/json
   "amountSol": -1
 }
 
-### POST a snipe with a strategy that does not exist (400)
+### 25. POST a snipe with a strategy that does not exist (400)
 POST {{baseUrl}}/snipes
 Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.accessToken}}
 
 {
   "strategy": "{{missingId}}",
@@ -113,18 +241,19 @@ Content-Type: application/json
   "amountSol": 0.5
 }
 
-### GET all snipes (200)
+### 26. GET all snipes (200)
 GET {{baseUrl}}/snipes
 
-### GET one snipe (200)
+### 27. GET one snipe (200)
 GET {{baseUrl}}/snipes/{{createSnipe.response.body.$._id}}
 
-### GET one snipe which fails (404)
+### 28. GET one snipe which is not found (404)
 GET {{baseUrl}}/snipes/{{missingId}}
 
-### PUT - close the snipe with +50% profit (200)
+### 29. PUT - close the snipe with +50% profit (200)
 PUT {{baseUrl}}/snipes/{{createSnipe.response.body.$._id}}
 Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.accessToken}}
 
 {
   "strategy": "{{createStrategy.response.body.$._id}}",
@@ -135,9 +264,10 @@ Content-Type: application/json
   "profitLossPct": 50
 }
 
-### PUT a snipe which fails because it is not found (404)
+### 30. PUT a snipe which is not found (404)
 PUT {{baseUrl}}/snipes/{{missingId}}
 Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.accessToken}}
 
 {
   "strategy": "{{createStrategy.response.body.$._id}}",
@@ -146,9 +276,10 @@ Content-Type: application/json
   "amountSol": 0.5
 }
 
-### PUT a snipe with bad data (400)
+### 31. PUT a snipe with bad data (400)
 PUT {{baseUrl}}/snipes/{{createSnipe.response.body.$._id}}
 Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.accessToken}}
 
 {
   "strategy": "{{createStrategy.response.body.$._id}}",
@@ -158,111 +289,59 @@ Content-Type: application/json
   "status": "sold"
 }
 
-### DELETE a snipe which succeeds (200)
+### 32. DELETE a snipe (200)
 DELETE {{baseUrl}}/snipes/{{createSnipe.response.body.$._id}}
+Authorization: Bearer {{login.response.body.$.accessToken}}
 
-### DELETE a snipe which fails (404)
+### 33. DELETE a snipe which is not found (404)
 DELETE {{baseUrl}}/snipes/{{missingId}}
-
-########## DELETE STRATEGY (run last) ##########
-
-### 6. DELETE a strategy which succeeds (200)
-DELETE {{baseUrl}}/strategies/{{createStrategy.response.body.$._id}}
-
-### 7. DELETE a strategy which fails (404)
-DELETE {{baseUrl}}/strategies/{{missingId}}
+Authorization: Bearer {{login.response.body.$.accessToken}}
 
 ########## USERS ##########
 
-### Register a user (201)
-# @name register
-POST {{baseUrl}}/users
-Content-Type: application/json
-
-{
-  "username": "sniper_joe",
-  "email": "joe@example.com",
-  "password": "secret123"
-}
-
-### Register which fails validation (400)
-POST {{baseUrl}}/users
-Content-Type: application/json
-
-{
-  "username": "ab",
-  "email": "not-an-email",
-  "password": "123"
-}
-
-### Register with a duplicate email (409)
-POST {{baseUrl}}/users
-Content-Type: application/json
-
-{
-  "username": "another_name",
-  "email": "joe@example.com",
-  "password": "secret123"
-}
-
-### GET all users (200)
+### 34. GET all users without a token (401)
 GET {{baseUrl}}/users
 
-### GET one user (200)
-GET {{baseUrl}}/users/{{register.response.body.$._id}}
+### 35. GET all users with a token (200) - the password hash is never returned
+GET {{baseUrl}}/users
+Authorization: Bearer {{login.response.body.$.accessToken}}
 
-### Login with the correct password (200)
-POST {{baseUrl}}/users/login
-Content-Type: application/json
+### 36. GET one user (200)
+GET {{baseUrl}}/users/{{login.response.body.$.user.id}}
+Authorization: Bearer {{login.response.body.$.accessToken}}
 
-{
-  "email": "joe@example.com",
-  "password": "secret123"
-}
+### 37. GET one user which is not found (404)
+GET {{baseUrl}}/users/{{missingId}}
+Authorization: Bearer {{login.response.body.$.accessToken}}
 
-### Login with the wrong password (401)
-POST {{baseUrl}}/users/login
-Content-Type: application/json
+### 38. GET one user with an invalid id (400)
+GET {{baseUrl}}/users/abc
+Authorization: Bearer {{login.response.body.$.accessToken}}
 
-{
-  "email": "joe@example.com",
-  "password": "wrongpassword"
-}
+### 39. DELETE the account of another user (403)
+DELETE {{baseUrl}}/users/{{otherLogin.response.body.$.user.id}}
+Authorization: Bearer {{login.response.body.$.accessToken}}
 
-### DELETE a user (200)
-DELETE {{baseUrl}}/users/{{register.response.body.$._id}}
+########## RUN THESE LAST ##########
 
+### 40. DELETE the strategy of another user (403)
+DELETE {{baseUrl}}/strategies/{{createStrategy.response.body.$._id}}
+Authorization: Bearer {{otherLogin.response.body.$.accessToken}}
 
+### 41. DELETE your own strategy (200) - its snipes are removed as well
+DELETE {{baseUrl}}/strategies/{{createStrategy.response.body.$._id}}
+Authorization: Bearer {{login.response.body.$.accessToken}}
 
-########## AUTH ##########
+### 42. DELETE a strategy which is not found (404)
+DELETE {{baseUrl}}/strategies/{{missingId}}
+Authorization: Bearer {{login.response.body.$.accessToken}}
 
-### register a new user (201)
-POST {{baseUrl}}/auth/register
-Content-Type: application/json
+### 43. DELETE your own account (200)
+DELETE {{baseUrl}}/users/{{login.response.body.$.user.id}}
+Authorization: Bearer {{login.response.body.$.accessToken}}
 
-{
-  "username": "test",
-  "email": "test@example.com",
-  "password": "secret123"
-}
-
-### register with an email that already exists (409)
-POST {{baseUrl}}/auth/register
-Content-Type: application/json
-
-{
-  "username": "test2",
-  "email": "test2@example.com",
-  "password": "secret123"
-}
-
-
-### logout (200)
+### 44. logout - the refresh cookie is cleared (200)
 POST {{baseUrl}}/auth/logout
 
-### new access token from the refresh cookie (200)
+### 45. refresh after the logout (401)
 POST {{baseUrl}}/auth/refresh
-
-### protected route with no token (401)
-GET {{baseUrl}}/auth/me
-

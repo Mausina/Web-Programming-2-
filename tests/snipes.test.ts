@@ -3,16 +3,20 @@ import request from "supertest";
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import app from "../src/app";
+import { authHeader } from "./helpers";
 
 let mongoServer: MongoMemoryServer;
 let strategyId = "";
+let auth = "";
 
 beforeAll(async () => {
   mongoServer = await MongoMemoryServer.create();
   await mongoose.connect(mongoServer.getUri());
 
+  auth = await authHeader("sniper", "sniper@example.com");
+
   // a snipe needs a strategy, so create one first
-  const res = await request(app).post("/api/v1/strategies").send({
+  const res = await request(app).post("/api/v1/strategies").set("Authorization", auth).send({
     name: "Snipe Test Strategy",
     buyAmountSol: 0.5,
     takeProfitPct: 100,
@@ -41,8 +45,13 @@ describe("Snipes API", () => {
     };
   }
 
-  it("POST with correct data creates a snipe", async () => {
+  it("POST without a token returns 401", async () => {
     const res = await request(app).post("/api/v1/snipes").send(goodSnipe());
+    expect(res.status).toBe(401);
+  });
+
+  it("POST with correct data creates a snipe", async () => {
+    const res = await request(app).post("/api/v1/snipes").set("Authorization", auth).send(goodSnipe());
     expect(res.status).toBe(201);
     expect(res.body.status).toBe("open");
     snipeId = res.body._id;
@@ -50,14 +59,14 @@ describe("Snipes API", () => {
 
   it("POST with bad data returns 400", async () => {
     const res = await request(app)
-      .post("/api/v1/snipes")
+      .post("/api/v1/snipes").set("Authorization", auth)
       .send({ strategy: "123", tokenName: "", tokenMint: "abc", amountSol: -1 });
     expect(res.status).toBe(400);
   });
 
   it("POST with a strategy that does not exist returns 400", async () => {
     const res = await request(app)
-      .post("/api/v1/snipes")
+      .post("/api/v1/snipes").set("Authorization", auth)
       .send({ ...goodSnipe(), strategy: missingId });
     expect(res.status).toBe(400);
   });
@@ -81,7 +90,7 @@ describe("Snipes API", () => {
 
   it("PUT closes the snipe", async () => {
     const res = await request(app)
-      .put(`/api/v1/snipes/${snipeId}`)
+      .put(`/api/v1/snipes/${snipeId}`).set("Authorization", auth)
       .send({ ...goodSnipe(), status: "closed", profitLossPct: 50 });
     expect(res.status).toBe(200);
     expect(res.body.status).toBe("closed");
@@ -89,24 +98,24 @@ describe("Snipes API", () => {
   });
 
   it("PUT returns 404 if the snipe does not exist", async () => {
-    const res = await request(app).put(`/api/v1/snipes/${missingId}`).send(goodSnipe());
+    const res = await request(app).put(`/api/v1/snipes/${missingId}`).set("Authorization", auth).send(goodSnipe());
     expect(res.status).toBe(404);
   });
 
   it("PUT with bad data returns 400", async () => {
     const res = await request(app)
-      .put(`/api/v1/snipes/${snipeId}`)
+      .put(`/api/v1/snipes/${snipeId}`).set("Authorization", auth)
       .send({ ...goodSnipe(), status: "sold" });
     expect(res.status).toBe(400);
   });
 
   it("DELETE deletes the snipe", async () => {
-    const res = await request(app).delete(`/api/v1/snipes/${snipeId}`);
+    const res = await request(app).delete(`/api/v1/snipes/${snipeId}`).set("Authorization", auth);
     expect(res.status).toBe(200);
   });
 
   it("DELETE returns 404 if the snipe does not exist", async () => {
-    const res = await request(app).delete(`/api/v1/snipes/${missingId}`);
+    const res = await request(app).delete(`/api/v1/snipes/${missingId}`).set("Authorization", auth);
     expect(res.status).toBe(404);
   });
 });

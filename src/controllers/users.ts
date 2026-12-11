@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import mongoose from "mongoose";
 import { UserService } from "../services/users";
+import { AuthRequest } from "../middleware/auth.middleware";
 
 const userService = new UserService();
 
@@ -34,39 +35,18 @@ export class UserController {
     }
   };
 
-  register = async (req: Request, res: Response): Promise<void> => {
-    try {
-      const exists = await userService.existsByEmailOrUsername(req.body.email, req.body.username);
-      if (exists) {
-        res.status(409).json({ message: "Email or username already in use" });
-        return;
-      }
-      const user = await userService.register(req.body);
-      res.status(201).json(user);
-    } catch (error) {
-      console.log(error);
-      res.status(500).json({ message: "Server error" });
-    }
-  };
-
-  login = async (req: Request, res: Response): Promise<void> => {
-    try {
-      const user = await userService.verifyLogin(req.body.email, req.body.password);
-      if (!user) {
-        res.status(401).json({ message: "Invalid credentials" });
-        return;
-      }
-      res.status(200).json({ message: "Login successful", user });
-    } catch (error) {
-      console.log(error);
-      res.status(500).json({ message: "Server error" });
-    }
-  };
-
-  delete = async (req: Request, res: Response): Promise<void> => {
+  delete = async (req: AuthRequest, res: Response): Promise<void> => {
     const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
     if (!mongoose.Types.ObjectId.isValid(id)) {
       res.status(400).json({ message: "Invalid id" });
+      return;
+    }
+    if (!req.user) {
+      res.status(401).json({ message: "Unauthorized" });
+      return;
+    }
+    if (id !== req.user.id) {
+      res.status(403).json({ message: "You can only delete your own account" });
       return;
     }
     try {
