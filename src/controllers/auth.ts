@@ -69,7 +69,10 @@ export class AuthController {
         secure: env.nodeEnv === "production",
         maxAge: REFRESH_COOKIE_MAX_AGE,
       });
-      res.status(200).json({ accessToken });
+      res.status(200).json({
+        accessToken,
+        user: { id: payload.sub, username: payload.username },
+      });
     };
     logout = async (_req: AuthRequest, res: Response): Promise<void> => {
     res.clearCookie(REFRESH_COOKIE);
