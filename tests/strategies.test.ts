@@ -57,25 +57,30 @@ describe("Strategies API", () => {
     expect(res.status).toBe(400);
   });
 
-  it("GET returns all strategies", async () => {
+  it("GET without a token returns 401", async () => {
     const res = await request(app).get("/api/v1/strategies");
+    expect(res.status).toBe(401);
+  });
+
+  it("GET returns all strategies", async () => {
+    const res = await request(app).get("/api/v1/strategies").set("Authorization", auth);
     expect(res.status).toBe(200);
     expect(res.body.length).toBe(1);
   });
 
   it("GET one returns the strategy", async () => {
-    const res = await request(app).get(`/api/v1/strategies/${strategyId}`);
+    const res = await request(app).get(`/api/v1/strategies/${strategyId}`).set("Authorization", auth);
     expect(res.status).toBe(200);
     expect(res.body._id).toBe(strategyId);
   });
 
   it("GET one returns 404 if the strategy does not exist", async () => {
-    const res = await request(app).get(`/api/v1/strategies/${missingId}`);
+    const res = await request(app).get(`/api/v1/strategies/${missingId}`).set("Authorization", auth);
     expect(res.status).toBe(404);
   });
 
   it("GET one returns 400 for an invalid id", async () => {
-    const res = await request(app).get("/api/v1/strategies/abc");
+    const res = await request(app).get("/api/v1/strategies/abc").set("Authorization", auth);
     expect(res.status).toBe(400);
   });
 
@@ -120,7 +125,7 @@ describe("Strategies API", () => {
       .send({ ...goodStrategy, name: "Stolen Name" });
     expect(res.status).toBe(403);
 
-    const check = await request(app).get(`/api/v1/strategies/${strategyId}`);
+    const check = await request(app).get(`/api/v1/strategies/${strategyId}`).set("Authorization", auth);
     expect(check.body.name).not.toBe("Stolen Name");
   });
 
@@ -128,7 +133,7 @@ describe("Strategies API", () => {
     const res = await request(app).delete(`/api/v1/strategies/${strategyId}`).set("Authorization", otherAuth);
     expect(res.status).toBe(403);
 
-    const check = await request(app).get(`/api/v1/strategies/${strategyId}`);
+    const check = await request(app).get(`/api/v1/strategies/${strategyId}`).set("Authorization", auth);
     expect(check.status).toBe(200);
   });
 
@@ -136,12 +141,32 @@ describe("Strategies API", () => {
     const res = await request(app).delete(`/api/v1/strategies/${strategyId}`).set("Authorization", auth);
     expect(res.status).toBe(200);
 
-    const check = await request(app).get(`/api/v1/strategies/${strategyId}`);
+    const check = await request(app).get(`/api/v1/strategies/${strategyId}`).set("Authorization", auth);
     expect(check.status).toBe(404);
   });
 
   it("DELETE returns 404 if the strategy does not exist", async () => {
     const res = await request(app).delete(`/api/v1/strategies/${missingId}`).set("Authorization", auth);
     expect(res.status).toBe(404);
+  });
+
+  it("GET hides a private strategy of another user but shows a public one", async () => {
+    const theirPrivate = await request(app)
+      .post("/api/v1/strategies").set("Authorization", otherAuth)
+      .send({ ...goodStrategy, name: "Their Private", isPublic: false });
+    const theirPublic = await request(app)
+      .post("/api/v1/strategies").set("Authorization", otherAuth)
+      .send({ ...goodStrategy, name: "Their Public", isPublic: true });
+
+    const list = await request(app).get("/api/v1/strategies").set("Authorization", auth);
+    const names = list.body.map((s: { name: string }) => s.name);
+    expect(names).toContain("Their Public");
+    expect(names).not.toContain("Their Private");
+
+    const hidden = await request(app).get(`/api/v1/strategies/${theirPrivate.body._id}`).set("Authorization", auth);
+    expect(hidden.status).toBe(404);
+
+    const shown = await request(app).get(`/api/v1/strategies/${theirPublic.body._id}`).set("Authorization", auth);
+    expect(shown.status).toBe(200);
   });
 });

@@ -126,19 +126,26 @@ Authorization: Bearer {{login.response.body.$.accessToken}}
   "maxHoldMinutes": 15
 }
 
-### 14. GET all strategies (200) - open to everybody
+### 14. GET all strategies without a token (401)
 GET {{baseUrl}}/strategies
 
-### 15. GET one strategy (200)
+### 15. GET all strategies with a token (200)
+GET {{baseUrl}}/strategies
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### 16. GET one strategy (200)
 GET {{baseUrl}}/strategies/{{createStrategy.response.body.$._id}}
+Authorization: Bearer {{login.response.body.$.accessToken}}
 
-### 16. GET one strategy which is not found (404)
+### 17. GET one strategy which is not found (404)
 GET {{baseUrl}}/strategies/{{missingId}}
+Authorization: Bearer {{login.response.body.$.accessToken}}
 
-### 17. GET one strategy with an invalid id (400)
+### 18. GET one strategy with an invalid id (400)
 GET {{baseUrl}}/strategies/abc
+Authorization: Bearer {{login.response.body.$.accessToken}}
 
-### 18. PUT which succeeds (200)
+### 19. PUT which succeeds (200)
 PUT {{baseUrl}}/strategies/{{createStrategy.response.body.$._id}}
 Content-Type: application/json
 Authorization: Bearer {{login.response.body.$.accessToken}}
@@ -152,7 +159,7 @@ Authorization: Bearer {{login.response.body.$.accessToken}}
   "isPublic": true
 }
 
-### 19. PUT on the strategy of another user (403)
+### 20. PUT on the strategy of another user (403)
 PUT {{baseUrl}}/strategies/{{createStrategy.response.body.$._id}}
 Content-Type: application/json
 Authorization: Bearer {{otherLogin.response.body.$.accessToken}}
@@ -165,7 +172,7 @@ Authorization: Bearer {{otherLogin.response.body.$.accessToken}}
   "maxHoldMinutes": 20
 }
 
-### 20. PUT which is not found (404)
+### 21. PUT which is not found (404)
 PUT {{baseUrl}}/strategies/{{missingId}}
 Content-Type: application/json
 Authorization: Bearer {{login.response.body.$.accessToken}}
@@ -178,7 +185,7 @@ Authorization: Bearer {{login.response.body.$.accessToken}}
   "maxHoldMinutes": 20
 }
 
-### 21. PUT with data that is not valid (400)
+### 22. PUT with data that is not valid (400)
 PUT {{baseUrl}}/strategies/{{createStrategy.response.body.$._id}}
 Content-Type: application/json
 Authorization: Bearer {{login.response.body.$.accessToken}}
@@ -193,7 +200,7 @@ Authorization: Bearer {{login.response.body.$.accessToken}}
 
 ########## SNIPES ##########
 
-### 22. POST a snipe without a token (401)
+### 23. POST a snipe without a token (401)
 POST {{baseUrl}}/snipes
 Content-Type: application/json
 
@@ -204,7 +211,7 @@ Content-Type: application/json
   "amountSol": 0.5
 }
 
-### 23. POST a snipe for the strategy created above (201)
+### 24. POST a snipe for the strategy created above (201)
 # @name createSnipe
 POST {{baseUrl}}/snipes
 Content-Type: application/json
@@ -217,7 +224,7 @@ Authorization: Bearer {{login.response.body.$.accessToken}}
   "amountSol": 0.5
 }
 
-### 24. POST a snipe which fails validation (400)
+### 25. POST a snipe which fails validation (400)
 POST {{baseUrl}}/snipes
 Content-Type: application/json
 Authorization: Bearer {{login.response.body.$.accessToken}}
@@ -229,7 +236,7 @@ Authorization: Bearer {{login.response.body.$.accessToken}}
   "amountSol": -1
 }
 
-### 25. POST a snipe with a strategy that does not exist (400)
+### 26. POST a snipe with a strategy that does not exist (400)
 POST {{baseUrl}}/snipes
 Content-Type: application/json
 Authorization: Bearer {{login.response.body.$.accessToken}}
@@ -241,16 +248,22 @@ Authorization: Bearer {{login.response.body.$.accessToken}}
   "amountSol": 0.5
 }
 
-### 26. GET all snipes (200)
+### 27. GET all snipes without a token (401)
 GET {{baseUrl}}/snipes
 
-### 27. GET one snipe (200)
+### 28. GET all snipes with a token (200)
+GET {{baseUrl}}/snipes
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### 29. GET one snipe (200)
 GET {{baseUrl}}/snipes/{{createSnipe.response.body.$._id}}
+Authorization: Bearer {{login.response.body.$.accessToken}}
 
-### 28. GET one snipe which is not found (404)
+### 30. GET one snipe which is not found (404)
 GET {{baseUrl}}/snipes/{{missingId}}
+Authorization: Bearer {{login.response.body.$.accessToken}}
 
-### 29. PUT - close the snipe with +50% profit (200)
+### 31. PUT - close the snipe with +50% profit (200)
 PUT {{baseUrl}}/snipes/{{createSnipe.response.body.$._id}}
 Content-Type: application/json
 Authorization: Bearer {{login.response.body.$.accessToken}}
@@ -264,7 +277,7 @@ Authorization: Bearer {{login.response.body.$.accessToken}}
   "profitLossPct": 50
 }
 
-### 30. PUT a snipe which is not found (404)
+### 32. PUT a snipe which is not found (404)
 PUT {{baseUrl}}/snipes/{{missingId}}
 Content-Type: application/json
 Authorization: Bearer {{login.response.body.$.accessToken}}
@@ -276,7 +289,7 @@ Authorization: Bearer {{login.response.body.$.accessToken}}
   "amountSol": 0.5
 }
 
-### 31. PUT a snipe with bad data (400)
+### 33. PUT a snipe with bad data (400)
 PUT {{baseUrl}}/snipes/{{createSnipe.response.body.$._id}}
 Content-Type: application/json
 Authorization: Bearer {{login.response.body.$.accessToken}}
@@ -289,59 +302,72 @@ Authorization: Bearer {{login.response.body.$.accessToken}}
   "status": "sold"
 }
 
-### 32. DELETE a snipe (200)
+### 34. PUT a snipe of another user (403)
+PUT {{baseUrl}}/snipes/{{createSnipe.response.body.$._id}}
+Content-Type: application/json
+Authorization: Bearer {{otherLogin.response.body.$.accessToken}}
+
+{
+  "strategy": "{{createStrategy.response.body.$._id}}",
+  "tokenName": "Pepe Rocket",
+  "tokenMint": "MASi45ub7Qe4ZE36UT5G6cU4ud8Fhhe4deS4F3cw9KTA",
+  "amountSol": 0.5,
+  "profitLossPct": 999
+}
+
+### 35. DELETE a snipe (200)
 DELETE {{baseUrl}}/snipes/{{createSnipe.response.body.$._id}}
 Authorization: Bearer {{login.response.body.$.accessToken}}
 
-### 33. DELETE a snipe which is not found (404)
+### 36. DELETE a snipe which is not found (404)
 DELETE {{baseUrl}}/snipes/{{missingId}}
 Authorization: Bearer {{login.response.body.$.accessToken}}
 
 ########## USERS ##########
 
-### 34. GET all users without a token (401)
+### 37. GET all users without a token (401)
 GET {{baseUrl}}/users
 
-### 35. GET all users with a token (200) - the password hash is never returned
+### 38. GET all users with a token (200) - the password hash is never returned
 GET {{baseUrl}}/users
 Authorization: Bearer {{login.response.body.$.accessToken}}
 
-### 36. GET one user (200)
+### 39. GET one user (200)
 GET {{baseUrl}}/users/{{login.response.body.$.user.id}}
 Authorization: Bearer {{login.response.body.$.accessToken}}
 
-### 37. GET one user which is not found (404)
+### 40. GET one user which is not found (404)
 GET {{baseUrl}}/users/{{missingId}}
 Authorization: Bearer {{login.response.body.$.accessToken}}
 
-### 38. GET one user with an invalid id (400)
+### 41. GET one user with an invalid id (400)
 GET {{baseUrl}}/users/abc
 Authorization: Bearer {{login.response.body.$.accessToken}}
 
-### 39. DELETE the account of another user (403)
+### 42. DELETE the account of another user (403)
 DELETE {{baseUrl}}/users/{{otherLogin.response.body.$.user.id}}
 Authorization: Bearer {{login.response.body.$.accessToken}}
 
 ########## RUN THESE LAST ##########
 
-### 40. DELETE the strategy of another user (403)
+### 43. DELETE the strategy of another user (403)
 DELETE {{baseUrl}}/strategies/{{createStrategy.response.body.$._id}}
 Authorization: Bearer {{otherLogin.response.body.$.accessToken}}
 
-### 41. DELETE your own strategy (200) - its snipes are removed as well
+### 44. DELETE your own strategy (200) - its snipes are removed as well
 DELETE {{baseUrl}}/strategies/{{createStrategy.response.body.$._id}}
 Authorization: Bearer {{login.response.body.$.accessToken}}
 
-### 42. DELETE a strategy which is not found (404)
+### 45. DELETE a strategy which is not found (404)
 DELETE {{baseUrl}}/strategies/{{missingId}}
 Authorization: Bearer {{login.response.body.$.accessToken}}
 
-### 43. DELETE your own account (200)
+### 46. DELETE your own account (200)
 DELETE {{baseUrl}}/users/{{login.response.body.$.user.id}}
 Authorization: Bearer {{login.response.body.$.accessToken}}
 
-### 44. logout - the refresh cookie is cleared (200)
+### 47. logout - the refresh cookie is cleared (200)
 POST {{baseUrl}}/auth/logout
 
-### 45. refresh after the logout (401)
+### 48. refresh after the logout (401)
 POST {{baseUrl}}/auth/refresh

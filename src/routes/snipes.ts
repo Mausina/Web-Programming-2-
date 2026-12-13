@@ -7,8 +7,8 @@ import { requireAuth } from "../middleware/auth.middleware";
 const router = Router();
 const controller = new SnipeController();
 
-router.get("/", controller.getAll);
-router.get("/:id", controller.getById);
+router.get("/", requireAuth, controller.getAll);
+router.get("/:id", requireAuth, controller.getById);
 router.post("/", requireAuth, validate(createSnipeZSchema), controller.create);
 router.put("/:id", requireAuth, validate(updateSnipeZSchema), controller.update);
 router.delete("/:id", requireAuth, controller.delete);

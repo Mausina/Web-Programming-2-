@@ -8,8 +8,8 @@ const router = Router();
 const controller = new StrategyController();
 
 // the route layer maps each HTTP request to a controller method
-router.get("/", controller.getAll);
-router.get("/:id", controller.getById);
+router.get("/", requireAuth, controller.getAll);
+router.get("/:id", requireAuth, controller.getById);
 router.post("/", requireAuth, validate(createStrategyZSchema), controller.create);
 router.put("/:id", requireAuth, validate(updateStrategyZSchema), controller.update);
 router.delete("/:id", requireAuth, controller.delete);

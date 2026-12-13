@@ -4,8 +4,13 @@ import { Snipe } from "../models/snipe";
 
 // the service layer talks to the database through the Mongoose model
 export class StrategyService {
-  async getAll(): Promise<IStrategy[]> {
-    return await Strategy.find().lean();
+  // a user sees their own strategies plus the ones other people marked public
+  async getAll(userId: string): Promise<IStrategy[]> {
+    return await Strategy.find({ $or: [{ owner: userId }, { isPublic: true }] }).lean();
+  }
+
+  canSee(strategy: IStrategy, userId: string): boolean {
+    return String(strategy.owner) === userId || strategy.isPublic;
   }
 
   async getById(id: string): Promise<IStrategy | null> {

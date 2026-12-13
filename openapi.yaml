@@ -115,7 +115,9 @@ paths:
     get:
       tags: [Strategies]
       summary: Get all strategies
-      description: Open to everybody, no token needed.
+      description: Returns the strategies of the logged in user plus the ones other people marked public.
+      security:
+        - BearerAuth: []
       responses:
         "200":
           description: List of strategies
@@ -124,6 +126,7 @@ paths:
               schema:
                 type: array
                 items: { $ref: "#/components/schemas/Strategy" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
         "500": { $ref: "#/components/responses/ServerError" }
     post:
       tags: [Strategies]
@@ -152,6 +155,9 @@ paths:
     get:
       tags: [Strategies]
       summary: Get one strategy
+      description: A private strategy of another user answers 404, so its existence is not revealed.
+      security:
+        - BearerAuth: []
       responses:
         "200":
           description: The strategy
@@ -159,6 +165,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Strategy" }
         "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
     put:
       tags: [Strategies]
@@ -198,6 +205,9 @@ paths:
     get:
       tags: [Snipes]
       summary: Get all snipes (with the strategy name)
+      description: Only snipes under a strategy the user can see.
+      security:
+        - BearerAuth: []
       responses:
         "200":
           description: List of snipes
@@ -206,10 +216,12 @@ paths:
               schema:
                 type: array
                 items: { $ref: "#/components/schemas/Snipe" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
         "500": { $ref: "#/components/responses/ServerError" }
     post:
       tags: [Snipes]
       summary: Create a snipe (the strategy must exist)
+      description: The strategy must belong to the logged in user.
       security:
         - BearerAuth: []
       requestBody:
@@ -225,6 +237,7 @@ paths:
               schema: { $ref: "#/components/schemas/Snipe" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
         "500": { $ref: "#/components/responses/ServerError" }
 
   /api/v1/snipes/{id}:
@@ -233,6 +246,9 @@ paths:
     get:
       tags: [Snipes]
       summary: Get one snipe
+      description: A snipe under a private strategy of another user answers 404.
+      security:
+        - BearerAuth: []
       responses:
         "200":
           description: The snipe
@@ -240,10 +256,12 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Snipe" }
         "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
     put:
       tags: [Snipes]
       summary: Update a snipe (for example close it)
+      description: Only the owner of the parent strategy may change the snipe.
       security:
         - BearerAuth: []
       requestBody:
@@ -259,16 +277,19 @@ paths:
               schema: { $ref: "#/components/schemas/Snipe" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
     delete:
       tags: [Snipes]
       summary: Delete a snipe
+      description: Only the owner of the parent strategy may delete the snipe.
       security:
         - BearerAuth: []
       responses:
         "200": { $ref: "#/components/responses/Message" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
 
   /api/v1/users:

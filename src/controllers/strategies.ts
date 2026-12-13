@@ -1,4 +1,4 @@
-import { Request, Response } from "express";
+import { Response } from "express";
 import mongoose from "mongoose";
 import { StrategyService } from "../services/strategies";
 import {AuthRequest} from "../middleware/auth.middleware";
@@ -7,9 +7,13 @@ const strategyService = new StrategyService();
 
 // the controller extracts data from the request, calls the service and builds the HTTP response
 export class StrategyController {
-  getAll = async (_req: Request, res: Response): Promise<void> => {
+  getAll = async (req: AuthRequest, res: Response): Promise<void> => {
+    if (!req.user) {
+      res.status(401).json({ message: "Unauthorized" });
+      return;
+    }
     try {
-      const strategies = await strategyService.getAll();
+      const strategies = await strategyService.getAll(req.user.id);
       res.status(200).json(strategies);
     } catch (error) {
       console.log(error);
@@ -17,15 +21,20 @@ export class StrategyController {
     }
   };
 
-  getById = async (req: Request, res: Response): Promise<void> => {
+  getById = async (req: AuthRequest, res: Response): Promise<void> => {
     const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
     if (!mongoose.Types.ObjectId.isValid(id)) {
       res.status(400).json({ message: "Invalid id" });
       return;
     }
+    if (!req.user) {
+      res.status(401).json({ message: "Unauthorized" });
+      return;
+    }
     try {
       const strategy = await strategyService.getById(id);
-      if (!strategy) {
+      // a private strategy of somebody else answers 404, so its existence is not revealed
+      if (!strategy || !strategyService.canSee(strategy, req.user.id)) {
         res.status(404).json({ message: "Strategy not found" });
         return;
       }
